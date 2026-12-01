@@ -4,6 +4,9 @@ import { exhibits, type Exhibit } from '@/data/exhibits'
 
 export type BgTheme = 'white' | 'black' | 'gray' | 'darkgray' | 'starfield'
 
+/** H5 断点 — 窗口宽度小于此值自动收起侧边栏 */
+const H5_BREAKPOINT = 768
+
 /**
  * 展品状态 Store — 极简：选中 + 加载状态 + 场景交互状态
  */
@@ -20,8 +23,8 @@ export const useExhibitStore = defineStore('exhibit', () => {
   // —— 场景交互控件状态 ——
   /** 背景主题 */
   const bgTheme = ref<BgTheme>('black')
-  /** 主光强度倍率 0~2，默认 0.20（原值 × 倍率） */
-  const lightStrength = ref(0.20)
+  /** STRENGTH 0.05~2.0，同时乘 PMREM scale(0.2) 和 key 强度(0.6) */
+  const lightStrength = ref(0.5)
   /** 主光水平角度（度）0~360，0°=正面(+Z方向) */
   const lightAngle = ref(35)  // 默认主光 position (3,5,4) 对应的水平角
 
@@ -37,6 +40,15 @@ export const useExhibitStore = defineStore('exhibit', () => {
   function setLoading(state: boolean, progress = 0) {
     loading.value = state
     loadProgress.value = progress
+  }
+
+  // —— H5 自适应：窗口宽度 < 768px 自动收起侧边栏 ——
+  if (typeof window !== 'undefined') {
+    const applySidebarByWidth = () => {
+      sidebarCollapsed.value = window.innerWidth < H5_BREAKPOINT
+    }
+    applySidebarByWidth()
+    window.addEventListener('resize', applySidebarByWidth)
   }
 
   return {

@@ -1,4 +1,4 @@
-import * as THREE from 'three'
+import { Object3D, Mesh, MeshStandardMaterial, SRGBColorSpace, Box3, Vector3, Material } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
 
@@ -7,7 +7,7 @@ import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
  */
 export class LoadingManager {
   private loader: GLTFLoader
-  private cache = new Map<string, THREE.Object3D>()
+  private cache = new Map<string, Object3D>()
 
   constructor() {
     this.loader = new GLTFLoader()
@@ -23,12 +23,12 @@ export class LoadingManager {
     onProgress?: (percent: number) => void,
     onError?: (err: unknown) => void,
     castShadow = false
-  ): Promise<THREE.Object3D> {
+  ): Promise<Object3D> {
     const cached = this.cache.get(url)
     if (cached) return Promise.resolve(this.prepareModel(cached.clone(true), castShadow))
 
     return new Promise((resolve, reject) => {
-      this.loader.load(
+      this.loader.load( 
         url,
         (gltf) => {
           this.cache.set(url, gltf.scene)
@@ -48,9 +48,9 @@ export class LoadingManager {
   }
 
   /** 加载后处理：阴影 + 色彩空间校准 + 尺寸归一化 */
-  private prepareModel(obj: THREE.Object3D, castShadow = false): THREE.Object3D {
+  private prepareModel(obj: Object3D, castShadow = false): Object3D {
     obj.traverse((child) => {
-      const mesh = child as THREE.Mesh
+      const mesh = child as Mesh
       if (!mesh.isMesh) return
       mesh.castShadow = castShadow
       mesh.receiveShadow = false  // 自阴影通常很脏，关掉让模型本身干净
@@ -58,8 +58,8 @@ export class LoadingManager {
       const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
       mats.forEach((mat) => {
         if (!mat) return
-        const std = mat as THREE.MeshStandardMaterial
-        if (std.map) std.map.colorSpace = THREE.SRGBColorSpace
+        const std = mat as MeshStandardMaterial
+        if (std.map) std.map.colorSpace = SRGBColorSpace
       })
     })
     normalizeForBooth(obj)
@@ -71,10 +71,10 @@ export class LoadingManager {
  * 把任意大小/朝向的 glb 模型归一化到标准位置
  * 目标：包围盒底部落在 y=0，整体占比约 1.5，水平居中
  */
-export function normalizeForBooth(obj: THREE.Object3D): void {
-  const bbox = new THREE.Box3().setFromObject(obj)
-  const center = bbox.getCenter(new THREE.Vector3())
-  const size = bbox.getSize(new THREE.Vector3())
+export function normalizeForBooth(obj: Object3D): void {
+  const bbox = new Box3().setFromObject(obj)
+  const center = bbox.getCenter(new Vector3())
+  const size = bbox.getSize(new Vector3())
 
   obj.position.x -= center.x
   obj.position.z -= center.z
@@ -88,11 +88,11 @@ export function normalizeForBooth(obj: THREE.Object3D): void {
 }
 
 /** 安全 dispose 一个 Object3D（替换展品时调用） */
-export function disposeObject(obj: THREE.Object3D): void {
+export function disposeObject(obj: Object3D): void {
   obj.traverse((child) => {
-    const mesh = child as THREE.Mesh
+    const mesh = child as Mesh
     if (mesh.geometry) mesh.geometry.dispose()
-    const mat = mesh.material as THREE.Material | THREE.Material[] | undefined
+    const mat = mesh.material as Material | Material[] | undefined
     if (!mat) return
     if (Array.isArray(mat)) mat.forEach((m) => m.dispose())
     else mat.dispose()

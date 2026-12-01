@@ -1,4 +1,4 @@
-import * as THREE from 'three'
+import { Scene, PerspectiveCamera, WebGLRenderer, Mesh, DirectionalLight, Texture, Color, PlaneGeometry, ShadowMaterial, TextureLoader, SRGBColorSpace, PMREMGenerator, CanvasTexture, MeshBasicMaterial, GridHelper, BufferGeometry, ShaderMaterial, DoubleSide, LineSegments, Material } from 'three'
 import { createRenderer, createCamera, createOrbitControls, createVisibilityPause } from '@/utils/performance'
 
 /**
@@ -6,9 +6,9 @@ import { createRenderer, createCamera, createOrbitControls, createVisibilityPaus
  * 分层架构的核心调度层，所有 3D 对象通过 addObject/removeObject 注册
  */
 export class SceneManager {
-  readonly scene: THREE.Scene
-  readonly camera: THREE.PerspectiveCamera
-  readonly renderer: THREE.WebGLRenderer
+  readonly scene: Scene
+  readonly camera: PerspectiveCamera
+  readonly renderer: WebGLRenderer
   readonly controls: ReturnType<typeof createOrbitControls>
 
   private canvas: HTMLCanvasElement
@@ -23,20 +23,24 @@ export class SceneManager {
   private autoRotatePausedByVisibility = false
 
   /** 底部透明黑方板 — 可按展品控制显隐 */
-  readonly basePlate: THREE.Mesh
+  readonly basePlate: Mesh
   /** 阴影接收地面（ShadowMaterial）— 默认隐藏，castShadow 展品才开启 */
-  readonly shadowGround: THREE.Mesh
+  readonly shadowGround: Mesh
   /** 主光引用 — 由 Lighting.setupLighting 赋值 */
-  keyLight: THREE.DirectionalLight | null = null
-  /** 环境光引用 — 由 Lighting.setupLighting 赋值 */
-  ambientLight: THREE.AmbientLight | null = null
-  /** 星空 PMREM 纹理 — 由 Lighting.setupLighting 赋值，setBackground('starfield') 切换时用 */
-  starfieldPMREM: THREE.Texture | null = null
+  keyLight: DirectionalLight | null = null
+  /** 星空 PMREM 纹理 — 懒加载，setBackground('starfield') 切换时用 */
+  starfieldPMREM: Texture | null = null
+  /** 星空加载中 Promise — 多次调用复用同一次加载，不重复发请求 */
+  private starfieldLoadPromise: Promise<void> | null = null
+  /** 默认 RoomEnvironment PMREM — Lighting.setupLighting 赋值 */
+  defaultEnvPMREM: Texture | null = null
+  /** RoomEnvironment 基准 scale — STRENGTH 控件 × 此值 = 实际 PMREM scale */
+  defaultEnvScale = 0.2
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas
-    this.scene = new THREE.Scene()
-    this.scene.background = new THREE.Color(0x262a33)
+    this.scene = new Scene()
+    this.scene.background = new Color(0x262a33)
 
     // —— 1. 底部柔和方形投影（取代实体黑方板）——
     this.basePlate = createSoftSquareShadow(2)
@@ -54,9 +58,9 @@ export class SceneManager {
 
     // —— 3. 阴影接收地面（给 castShadow 模型投射影子用）——
     // ShadowMaterial 透明材质，只渲染阴影贴图不显示自身；默认隐藏
-    const shadowPlaneGeo = new THREE.PlaneGeometry(30, 30)
-    const shadowPlaneMat = new THREE.ShadowMaterial({ opacity: 0.45 })
-    this.shadowGround = new THREE.Mesh(shadowPlaneGeo, shadowPlaneMat)
+    const shadowPlaneGeo = new PlaneGeometry(30, 30)
+    const shadowPlaneMat = new ShadowMaterial({ opacity: 0.45 })
+    this.shadowGround = new Mesh(shadowPlaneGeo, shadowPlaneMat)
     this.shadowGround.rotation.x = -Math.PI / 2
     this.shadowGround.position.y = -0.025
     this.shadowGround.receiveShadow = true
@@ -189,46 +193,82 @@ export class SceneManager {
     darkgray: 0x262a33,
   } as const
 
+  /** 星空图 — 用 BASE_URL 适配开发（/）/ 生产（/3d/）子路径 */
+  private static readonly STARFIELD_URL =
+    `${import.meta.env.BASE_URL}env/a_beautiful__detailed_starfield.png`
+
   setBackground(theme: keyof typeof SceneManager.BG_PRESETS | 'starfield'): void {
     if (theme === 'starfield') {
       if (this.starfieldPMREM) {
         this.scene.background = this.starfieldPMREM
+        // 注意：不修改 scene.environment — 始终用 RoomEnvironment 保持亮度一致
       } else {
-        // 第一次切换到星空 — 触发懒加载
         void this.loadStarfield()
       }
       return
     }
     const color = SceneManager.BG_PRESETS[theme]
     if (color == null) return
-    this.scene.background = new THREE.Color(color)
+    this.scene.background = new Color(color)
   }
 
   /**
    * 按需懒加载星空 Panorama → PMREM
-   * 只在用户首次点击 starfield 背景时调用，之后复用缓存的 starfieldPMREM
+   * — 并发调用复用同一次加载（starfieldLoadPromise），不重复发请求
+   * — 用户切换模型时后台 XHR 不受影响
+   * — 通过 onProgress 回调向上层派发进度
    */
-  async loadStarfield(): Promise<void> {
+  async loadStarfield(onProgress?: (pct: number) => void): Promise<void> {
+    // 缓存命中 — 直接切，不触发加载
     if (this.starfieldPMREM) {
       this.scene.background = this.starfieldPMREM
+      onProgress?.(100)
       return
     }
-    try {
-      const tex = await new Promise<THREE.Texture>((resolve, reject) => {
-        const loader = new THREE.TextureLoader()
-        loader.load('/env/a_beautiful__detailed_starfield.png', resolve, undefined, reject)
-      })
-      tex.colorSpace = THREE.SRGBColorSpace
-      const pmrem = new THREE.PMREMGenerator(this.renderer).fromEquirectangular(tex)
-      tex.dispose()
-      this.starfieldPMREM = pmrem.texture
-      this.scene.environment = pmrem.texture   // PBR 反射
-      this.scene.background = pmrem.texture    // 背景显示
-    } catch {
-      // 加载失败 — 回退到 darkgray 纯色，避免 UI 无反馈
-      console.warn('[SceneManager] starfield 加载失败，回退到 darkgray 背景')
-      this.setBackground('darkgray')
+
+    // 已有进行中的加载 — 挂到它上面等结果（进度回调也会收到通知）
+    if (this.starfieldLoadPromise) {
+      // 加一个 onProgress 桥接 — 原加载的进度回调已经在走了，
+      // 新挂进来的不打断它，只等它完成
+      return this.starfieldLoadPromise
     }
+
+    // 首次发起加载 — 存 promise 防止并发重复
+    this.starfieldLoadPromise = (async () => {
+      try {
+        onProgress?.(0)
+        const tex = await new Promise<Texture>((resolve, reject) => {
+          const loader = new TextureLoader()
+          loader.load(
+            SceneManager.STARFIELD_URL,
+            resolve,
+            (evt) => {
+              if (evt.total > 0) {
+                onProgress?.(evt.loaded / evt.total * 100)
+              } else {
+                onProgress?.(Math.min(90, (evt.loaded as number) / 1024))
+              }
+            },
+            reject
+          )
+        })
+        onProgress?.(95)
+        tex.colorSpace = SRGBColorSpace
+        const pmrem = new PMREMGenerator(this.renderer).fromEquirectangular(tex)
+        tex.dispose()
+        this.starfieldPMREM = pmrem.texture
+        this.scene.background = pmrem.texture
+        onProgress?.(100)
+      } catch (err) {
+        console.warn('[SceneManager] starfield 加载失败，回退到 darkgray', err)
+        this.setBackground('darkgray')
+        onProgress?.(-1)
+      } finally {
+        this.starfieldLoadPromise = null
+      }
+    })()
+
+    return this.starfieldLoadPromise
   }
 
   dispose(): void {
@@ -238,8 +278,8 @@ export class SceneManager {
     this.controls.dispose()
     this.renderer.dispose()
     this.scene.traverse((obj) => {
-      if ((obj as THREE.Mesh).geometry) (obj as THREE.Mesh).geometry.dispose()
-      const mat = (obj as THREE.Mesh).material
+      if ((obj as Mesh).geometry) (obj as Mesh).geometry.dispose()
+      const mat = (obj as Mesh).material
       if (mat) {
         if (Array.isArray(mat)) mat.forEach((m) => m.dispose())
         else mat.dispose()
@@ -252,7 +292,7 @@ export class SceneManager {
  * 生成柔和方形投影 — 纯外轮廓虚影
  * 没有实体中心感，只有四周边缘的柔化投影，像灯光投在地面的 drop shadow
  */
-function createSoftSquareShadow(size: number): THREE.Mesh {
+function createSoftSquareShadow(size: number): Mesh {
   const TEX_SIZE = 256
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = TEX_SIZE
@@ -293,17 +333,17 @@ function createSoftSquareShadow(size: number): THREE.Mesh {
   ctx.fillRect(0, 0, TEX_SIZE, TEX_SIZE)
   ctx.globalCompositeOperation = 'source-over'
 
-  const texture = new THREE.CanvasTexture(canvas)
-  texture.colorSpace = THREE.SRGBColorSpace
+  const texture = new CanvasTexture(canvas)
+  texture.colorSpace = SRGBColorSpace
   texture.needsUpdate = true
 
-  const geo = new THREE.PlaneGeometry(size, size)
-  const mat = new THREE.MeshBasicMaterial({
+  const geo = new PlaneGeometry(size, size)
+  const mat = new MeshBasicMaterial({
     map: texture,
     transparent: true,
     depthWrite: false,
   })
-  const mesh = new THREE.Mesh(geo, mat)
+  const mesh = new Mesh(geo, mat)
   mesh.rotation.x = -Math.PI / 2
   mesh.position.y = -0.02
   mesh.renderOrder = -1
@@ -340,16 +380,16 @@ interface GridFadeOptions {
   falloff: number   // 1=线性, 2=二次, >2=更柔和衰减
 }
 
-function createDistanceFadingGrid(opts: GridFadeOptions): THREE.LineSegments {
+function createDistanceFadingGrid(opts: GridFadeOptions): LineSegments {
   // 创建标准 GridHelper geometry
-  const helper = new THREE.GridHelper(opts.size, opts.segments)
-  const geometry = helper.geometry as THREE.BufferGeometry
+  const helper = new GridHelper(opts.size, opts.segments)
+  const geometry = helper.geometry as BufferGeometry
 
-  const material = new THREE.ShaderMaterial({
+  const material = new ShaderMaterial({
     uniforms: {
       uMaxDist:   { value: opts.size / 2 },
-      uCenterCol: { value: new THREE.Color(opts.centerColor) },
-      uEdgeCol:   { value: new THREE.Color(opts.edgeColor) },
+      uCenterCol: { value: new Color(opts.centerColor) },
+      uEdgeCol:   { value: new Color(opts.edgeColor) },
       uMaxAlpha:  { value: opts.maxAlpha },
       uMinAlpha:  { value: opts.minAlpha },
       uFalloff:   { value: opts.falloff },
@@ -381,13 +421,13 @@ function createDistanceFadingGrid(opts: GridFadeOptions): THREE.LineSegments {
     `,
     transparent: true,
     depthWrite: false,
-    side: THREE.DoubleSide,
+    side: DoubleSide,
   })
 
   // 释放 GridHelper 自带的 LineBasicMaterial
-  ;(helper.material as THREE.Material).dispose()
+  ;(helper.material as Material).dispose()
 
-  const line = new THREE.LineSegments(geometry, material)
+  const line = new LineSegments(geometry, material)
   line.frustumCulled = false   // 网格很大，不做视锥剔除避免闪烁
   return line
 }

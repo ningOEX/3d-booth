@@ -27,8 +27,8 @@ const imgClass = computed(() => [
 
 <style scoped>
 .exhibit-card {
-  width: 210px;
-  height: 210px;
+  width: 100%;
+  aspect-ratio: 1 / 1;
   position: relative;
   overflow: hidden;
   border-radius: 10px;

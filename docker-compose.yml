@@ -1,0 +1,15 @@
+# 3D Booth Docker 部署
+# 服务器目录：/opt/3d-booth/
+# 本地 npm run build → dist/
+# 访问地址：http://123.57.41.200:8083/3d/
+
+services:
+  3d-booth:
+    image: nginx:alpine
+    container_name: 3d-booth
+    restart: unless-stopped
+    ports:
+      - "8083:80"
+    volumes:
+      - ./dist:/usr/share/nginx/html:ro
+      - ./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro

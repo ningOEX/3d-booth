@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
-import * as THREE from 'three'
+import { Object3D, PMREMGenerator, MathUtils, Mesh, Material } from 'three'
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { SceneManager } from '@/core/SceneManager'
 import { setupLighting } from '@/core/Lighting'
 import { LoadingManager, disposeObject } from '@/modules/LoadingManager'
@@ -11,14 +12,12 @@ const canvasRef = ref<HTMLCanvasElement | null>(null)
 
 let sceneManager: SceneManager | null = null
 let loadingManager: LoadingManager | null = null
-let currentObj: THREE.Object3D | null = null
+let currentObj: Object3D | null = null
 let fadeRaf: number | null = null
 
-/** 灯光基础强度（来自 Lighting.ts）— 滑动条调 strength 时用 DEFAULT × strength */
-const DEFAULT_AMBIENT = 1.26   // 原 0.63 × 2
-const DEFAULT_KEY = 0.84       // 原 0.42 × 2
-const KEY_RADIUS = 5        // 主光水平半径 sqrt(3²+4²)
-const KEY_HEIGHT = 5        // 主光高度
+const DEFAULT_KEY = 0.6        // Lighting.ts key 基础强度
+const KEY_RADIUS = 5           // 主光水平半径 sqrt(3²+4²)
+const KEY_HEIGHT = 5
 
 onMounted(async () => {
   if (!canvasRef.value) return
@@ -26,7 +25,6 @@ onMounted(async () => {
   setupLighting(sceneManager)
   loadingManager = new LoadingManager()
 
-  // 初始化 UI 状态 → THREE 对象（背景、灯光强度、角度）
   applyBgTheme(store.bgTheme)
   applyStrength(store.lightStrength)
   applyAngle(store.lightAngle)
@@ -47,18 +45,51 @@ watch(() => store.lightStrength, (s) => applyStrength(s))
 watch(() => store.lightAngle, (a) => applyAngle(a))
 
 function applyBgTheme(t: BgTheme) {
+  if (t === 'starfield' && sceneManager) {
+    if (sceneManager.starfieldPMREM) {
+      // 缓存命中 — 直接切换，不需要 loading
+      sceneManager.scene.background = sceneManager.starfieldPMREM
+      return
+    }
+    // 首次加载星空 — 复用 store.loading 显示进度
+    store.setLoading(true, 0)
+    void sceneManager.loadStarfield((pct) => {
+      if (pct < 0) {
+        // 失败 — 保持 darkgray 回退（loadStarfield 已处理）
+        store.setLoading(false)
+      } else if (pct >= 100) {
+        store.setLoading(false)
+      } else {
+        store.setLoading(true, pct)
+      }
+    })
+    return
+  }
   sceneManager?.setBackground(t)
 }
 
 function applyStrength(s: number) {
   if (!sceneManager) return
-  if (sceneManager.ambientLight) sceneManager.ambientLight.intensity = DEFAULT_AMBIENT * s
+  // 主光强度
   if (sceneManager.keyLight) sceneManager.keyLight.intensity = DEFAULT_KEY * s
+  // PBR 环境光强度（重建 PMREM 应用新 scale）
+  // 注意：只在当前环境是 defaultEnv 时才重建；星空背景下不动
+  if (sceneManager.scene.environment === sceneManager.defaultEnvPMREM) {
+    const pmremGen = new PMREMGenerator(sceneManager.renderer)
+    const newEnv = pmremGen.fromScene(
+      new RoomEnvironment(),
+      sceneManager.defaultEnvScale * s
+    ).texture
+    sceneManager.scene.environment = newEnv
+    sceneManager.defaultEnvPMREM?.dispose()
+    sceneManager.defaultEnvPMREM = newEnv
+    pmremGen.dispose()
+  }
 }
 
 function applyAngle(deg: number) {
   if (!sceneManager?.keyLight) return
-  const rad = THREE.MathUtils.degToRad(deg)
+  const rad = MathUtils.degToRad(deg)
   sceneManager.keyLight.position.x = KEY_RADIUS * Math.sin(rad)
   sceneManager.keyLight.position.z = KEY_RADIUS * Math.cos(rad)
 }
@@ -90,8 +121,8 @@ async function loadExhibit(exhibitId: string) {
       disposeObject(currentObj)
     }
     obj.traverse((child) => {
-      const mesh = child as THREE.Mesh
-      const mat = mesh.material as THREE.Material | THREE.Material[] | undefined
+      const mesh = child as Mesh
+      const mat = mesh.material as Material | Material[] | undefined
       if (!mat) return
       if (Array.isArray(mat)) mat.forEach((m) => { m.transparent = true; m.opacity = 0 })
       else { mat.transparent = true; mat.opacity = 0 }
@@ -103,8 +134,8 @@ async function loadExhibit(exhibitId: string) {
     const fadeIn = () => {
       const t = Math.min((performance.now() - start) / 300, 1)
       obj.traverse((child) => {
-        const mesh = child as THREE.Mesh
-        const mat = mesh.material as THREE.Material | THREE.Material[] | undefined
+        const mesh = child as Mesh
+        const mat = mesh.material as Material | Material[] | undefined
         if (!mat) return
         if (Array.isArray(mat)) mat.forEach((m) => { m.opacity = t })
         else mat.opacity = t
@@ -164,7 +195,7 @@ watch(() => store.selectedId, (newId) => {
 
     <!-- 底部控制面板 —— 内部内容约 710px，max 820px 留足余量，不会溢出 -->
     <div class="control-bar absolute bottom-4 md:bottom-6 left-1/2 -translate-x-1/2 z-30 flex flex-wrap md:flex-nowrap items-center justify-center gap-3 md:gap-6 px-3 md:px-5 py-2 md:py-3 rounded-xl backdrop-blur-md w-[min(100%,820px)]">
-      <!-- 背景切换：4 个色点 -->
+      <!-- 背景切换：5 个色点 -->
       <div class="ctrl-group">
         <span class="ctrl-label">BG</span>
         <div class="bg-dots">
@@ -181,14 +212,14 @@ watch(() => store.selectedId, (newId) => {
         </div>
       </div>
 
-      <!-- Strength 滑动条 -->
+      <!-- STRENGTH 滑动条 — 控制 PMREM + 主光 -->
       <div class="ctrl-group">
         <span class="ctrl-label">STRENGTH</span>
         <input
           type="range"
-          min="0.2"
+          min="0.05"
           max="2.0"
-          step="0.05"
+          step="0.01"
           :value="store.lightStrength"
           class="ctrl-slider"
           @input="(e) => store.lightStrength = parseFloat((e.target as HTMLInputElement).value)"
@@ -196,7 +227,7 @@ watch(() => store.selectedId, (newId) => {
         <span class="ctrl-value">{{ store.lightStrength.toFixed(2) }}</span>
       </div>
 
-      <!-- Rotation 滑动条 -->
+      <!-- ROTATION 滑动条 — 控制主光水平角度 -->
       <div class="ctrl-group">
         <span class="ctrl-label">ROTATION</span>
         <input
@@ -215,11 +246,18 @@ watch(() => store.selectedId, (newId) => {
     <Transition name="fade">
       <div
         v-if="store.loading"
-        class="absolute inset-0 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm z-40"
+        class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-slate-900/40 backdrop-blur-sm z-40"
       >
-        <div class="flex flex-col items-center gap-3">
-          <div class="w-8 h-8 rounded-full border-2 border-slate-600 border-t-sky-400 animate-spin" />
-          <div class="text-xs text-slate-400">加载中{{ store.loadProgress > 0 ? ` · ${store.loadProgress}%` : '...' }}</div>
+        <div class="w-56">
+          <div class="h-1.5 rounded-full bg-slate-700/60 overflow-hidden">
+            <div
+              class="h-full rounded-full bg-gradient-to-r from-sky-400 to-indigo-400 transition-[width] duration-200 ease-out"
+              :style="{ width: `${Math.max(2, store.loadProgress)}%` }"
+            />
+          </div>
+          <div class="mt-2 text-center text-[11px] text-slate-400 tabular-nums tracking-wide">
+            {{ store.loadProgress > 0 ? `${Math.round(store.loadProgress)}%` : '加载中...' }}
+          </div>
         </div>
       </div>
     </Transition>
