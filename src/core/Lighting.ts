@@ -28,12 +28,15 @@ export function setupLighting(sm: SceneManager): void {
   scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture
 
   // —— 2. 环境光 — 均匀照亮所有面 ——
-  scene.add(new THREE.AmbientLight(0xffffff, 0.63))
+  const ambient = new THREE.AmbientLight(0xffffff, 0.63)
+  scene.add(ambient)
+  sm.ambientLight = ambient
 
   // —— 3. 正面主光 ——
   const key = new THREE.DirectionalLight(0xffffff, 0.42)
   key.position.set(3, 5, 4)
   scene.add(key)
+  sm.keyLight = key
 
   // —— 4. 背侧补光 ——
   const back = new THREE.DirectionalLight(0xb8d4ff, 0.18)

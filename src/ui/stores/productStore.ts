@@ -20,8 +20,8 @@ export const useExhibitStore = defineStore('exhibit', () => {
   // —— 场景交互控件状态 ——
   /** 背景主题 */
   const bgTheme = ref<BgTheme>('black')
-  /** 主光强度倍率 0~2，默认 1（原值 × 倍率） */
-  const lightStrength = ref(1.0)
+  /** 主光强度倍率 0~2，默认 0.20（原值 × 倍率） */
+  const lightStrength = ref(0.20)
   /** 主光水平角度（度）0~360，0°=正面(+Z方向) */
   const lightAngle = ref(35)  // 默认主光 position (3,5,4) 对应的水平角
 
