@@ -1,7 +1,29 @@
 # 3D Booth — 真实物品 3D 展示台
 
-> Vue 3 + Three.js 打造的 Web 端 3D 展品展台系统，支持 360° 旋转/缩放、
-> 多展品切换、实时灯光调试、背景切换，桌面端侧边栏 + H5 移动端抽屉双模式。
+<p align="center">
+  <strong>Vue 3 + Three.js 打造的 Web 端交互式 3D 展品展台</strong><br>
+  <sub>360° 旋转缩放 · 实时灯光调试 · 多主题背景 · 桌面 / H5 双模式响应式</sub>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Vue-3.5-42b883?logo=vue.js&logoColor=white" alt="Vue 3.5"/>
+  <img src="https://img.shields.io/badge/Three.js-0.170-000?logo=three.js&logoColor=white" alt="Three.js"/>
+  <img src="https://img.shields.io/badge/Vite-6.0-646cff?logo=vite&logoColor=white" alt="Vite"/>
+  <img src="https://img.shields.io/badge/TypeScript-5.6-3178c6?logo=typescript&logoColor=white" alt="TypeScript"/>
+  <img src="https://img.shields.io/badge/Pinia-2.2-yellow" alt="Pinia"/>
+  <img src="https://img.shields.io/badge/Tailwind-4.0-cyan?logo=tailwindcss&logoColor=white" alt="Tailwind"/>
+</p>
+
+---
+
+## ✨ 项目亮点
+
+- **ResizeObserver 监听 Canvas 本身** — 而非 window.resize，精准捕获侧边栏收起/展开等非窗口级尺寸变化，杜绝模型拉伸变形
+- **PBR 环境反射与主题绑定** — 星空主题下 `scene.environment = PMREM`，其他主题反射为空
+- **程序化 Canvas 柔和方形投影** — 非实体黑方板，多层 shadowBlur + radial gradient 反洗，只有外沿虚影
+- **ShaderMaterial 距离衰减网格** — 单层 GridHelper + 自定义 GLSL 片段着色器，从模型中心向外自然淡出
+- **自动旋转智能暂停** — 仅监听 canvas pointer 事件避免 UI 操作误触发；5 秒无操作自动恢复；visibility 联动
+- **duplicate ID 早返回** — 展品 Store 防重复加载，mounted 初始化时避免 watch 重复触发
 
 ---
 
@@ -45,10 +67,22 @@ npm run preview
 
 Dev Server 启动后访问 `http://localhost:5017`。
 
+## 🤖 Trae Skill 能力
+
+本项目内置了面向 Trae AI 助手的自动化 Skill，位于 `.trae/skills/` 目录下。在 Trae 中直接用自然语言触发即可。
+
+| Skill | 触发指令示例 | 做什么 |
+|-------|-------------|--------|
+| **git-push** | "帮我推送代码" / "提交一下" / "git push" | 自动检查 Git 状态 → 生成中文提交信息 → add → commit → push，推送失败自动增大缓冲区重试 |
+
+> Skill 是项目级配置，提交到 Git 后团队成员拉取仓库都能直接使用。如需新增 Skill，在 `.trae/skills/<skill-name>/SKILL.md` 按 Trae Skill 规范创建即可。
+
 ## 目录结构
 
 ```
 3D-Booth/
+├── .trae/skills/         # Trae AI 自动化 Skill
+│   └── git-push/SKILL.md     # Git 提交推送自动化
 ├── public/
 │   ├── images/           # 展品缩略图 (webp)
 │   ├── models/           # 3D 模型 (glb)

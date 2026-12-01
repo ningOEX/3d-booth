@@ -27,9 +27,8 @@ const imgClass = computed(() => [
 
 <style scoped>
 .exhibit-card {
-  /* 响应式：桌面端 210px，移动端抽屉里自适应不溢出 */
-  width: min(100%, 210px);
-  aspect-ratio: 1 / 1;
+  width: 210px;
+  height: 210px;
   position: relative;
   overflow: hidden;
   border-radius: 10px;
@@ -65,23 +64,21 @@ const imgClass = computed(() => [
   pointer-events: none;
 }
 
-/* hover 过渡 —— 隔离到有真实 hover 能力的设备（桌面端），移动端触摸设备不会触发 */
-@media (hover: hover) and (pointer: fine) {
-  .exhibit-card:hover {
-    transform: translateY(-3px) scale(1.02);
-    box-shadow: 0 10px 30px rgba(14, 165, 233, 0.18);
-    border-color: rgba(14, 165, 233, 0.35);
-  }
-  .exhibit-card:hover img {
-    transform: scale(1.08);
-  }
-  .exhibit-card:hover .exhibit-label {
-    opacity: 1;
-    transform: translateY(0);
-  }
+/* hover 过渡 */
+.exhibit-card:hover {
+  transform: translateY(-3px) scale(1.02);
+  box-shadow: 0 10px 30px rgba(14, 165, 233, 0.18);
+  border-color: rgba(14, 165, 233, 0.35);
+}
+.exhibit-card:hover img {
+  transform: scale(1.08);
+}
+.exhibit-card:hover .exhibit-label {
+  opacity: 1;
+  transform: translateY(0);
 }
 
-/* 选中态（所有设备） */
+/* 选中态 */
 .exhibit-card.is-active {
   border-color: #38bdf8;
   box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.3), 0 8px 28px rgba(14, 165, 233, 0.25);
