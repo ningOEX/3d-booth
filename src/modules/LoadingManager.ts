@@ -1,4 +1,5 @@
-import { Object3D, Mesh, MeshStandardMaterial, SRGBColorSpace, Box3, Vector3, Material } from 'three'
+import type { Object3D, Mesh, MeshStandardMaterial, Material } from 'three'
+import { SRGBColorSpace, Box3, Vector3 } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
 
@@ -22,13 +23,13 @@ export class LoadingManager {
     url: string,
     onProgress?: (percent: number) => void,
     onError?: (err: unknown) => void,
-    castShadow = false
+    castShadow = false,
   ): Promise<Object3D> {
     const cached = this.cache.get(url)
     if (cached) return Promise.resolve(this.prepareModel(cached.clone(true), castShadow))
 
     return new Promise((resolve, reject) => {
-      this.loader.load( 
+      this.loader.load(
         url,
         (gltf) => {
           this.cache.set(url, gltf.scene)
@@ -42,7 +43,7 @@ export class LoadingManager {
         (err) => {
           if (onError) onError(err)
           reject(err)
-        }
+        },
       )
     })
   }
@@ -53,7 +54,7 @@ export class LoadingManager {
       const mesh = child as Mesh
       if (!mesh.isMesh) return
       mesh.castShadow = castShadow
-      mesh.receiveShadow = false  // 自阴影通常很脏，关掉让模型本身干净
+      mesh.receiveShadow = false // 自阴影通常很脏，关掉让模型本身干净
 
       const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
       mats.forEach((mat) => {

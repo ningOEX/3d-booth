@@ -32,3 +32,7 @@ Thumbs.db
 .temp/
 .trae-html-share-packages/
 .screenshots/
+.vite/
+.vite-temp/
+.coverage/
+coverage/

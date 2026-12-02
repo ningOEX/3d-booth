@@ -31,4 +31,16 @@ export default defineConfig(({ command }) => ({
       },
     },
   },
+  // —— Vitest 配置（继承 Vite 配置，仅追加 test 字段）——
+  test: {
+    globals: true,
+    environment: 'jsdom',
+    include: ['src/**/*.test.ts'],
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'html'],
+      include: ['src/**/*.{ts,vue}'],
+      exclude: ['src/**/*.d.ts', 'src/main.ts'],
+    },
+  },
 }))

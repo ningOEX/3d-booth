@@ -1,4 +1,11 @@
-import { WebGLRenderer, PCFSoftShadowMap, SRGBColorSpace, ACESFilmicToneMapping, PerspectiveCamera, Camera } from 'three'
+import type { Camera } from 'three'
+import {
+  WebGLRenderer,
+  PCFSoftShadowMap,
+  SRGBColorSpace,
+  ACESFilmicToneMapping,
+  PerspectiveCamera,
+} from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 
 /**
@@ -15,7 +22,7 @@ export function createRenderer(canvas: HTMLCanvasElement): WebGLRenderer {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
   renderer.setSize(canvas.clientWidth, canvas.clientHeight, false)
   renderer.shadowMap.type = PCFSoftShadowMap
-  renderer.shadowMap.enabled = false   // 默认关，castShadow 展品加载时按需开启
+  renderer.shadowMap.enabled = false // 默认关，castShadow 展品加载时按需开启
   renderer.outputColorSpace = SRGBColorSpace
   renderer.toneMapping = ACESFilmicToneMapping
   renderer.toneMappingExposure = 0.3
@@ -29,18 +36,15 @@ export function createCamera(aspect: number): PerspectiveCamera {
   return camera
 }
 
-export function createOrbitControls(
-  camera: Camera,
-  domElement: HTMLElement
-): OrbitControls {
+export function createOrbitControls(camera: Camera, domElement: HTMLElement): OrbitControls {
   const controls = new OrbitControls(camera, domElement)
   controls.enableDamping = true
   controls.dampingFactor = 0.08
   controls.enablePan = false
   controls.minDistance = 1
   controls.maxDistance = 20
-  controls.minPolarAngle = 0              // 允许看正上方
-  controls.maxPolarAngle = Math.PI        // 允许看正下方 → XYZ 三轴 360°
+  controls.minPolarAngle = 0 // 允许看正上方
+  controls.maxPolarAngle = Math.PI // 允许看正下方 → XYZ 三轴 360°
   controls.enableRotate = true
   controls.target.set(0, 0.5, 0)
   return controls

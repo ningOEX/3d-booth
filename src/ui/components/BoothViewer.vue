@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
-import { Object3D, PMREMGenerator, MathUtils, Mesh, Material } from 'three'
+import type { Object3D, Mesh, Material } from 'three'
+import { PMREMGenerator, MathUtils } from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { SceneManager } from '@/core/SceneManager'
 import { setupLighting } from '@/core/Lighting'
@@ -15,8 +16,8 @@ let loadingManager: LoadingManager | null = null
 let currentObj: Object3D | null = null
 let fadeRaf: number | null = null
 
-const DEFAULT_KEY = 0.6        // Lighting.ts key 基础强度
-const KEY_RADIUS = 5           // 主光水平半径 sqrt(3²+4²)
+const DEFAULT_KEY = 0.6 // Lighting.ts key 基础强度
+const KEY_RADIUS = 5 // 主光水平半径 sqrt(3²+4²)
 const KEY_HEIGHT = 5
 
 onMounted(async () => {
@@ -33,16 +34,28 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
-  if (fadeRaf !== null) { cancelAnimationFrame(fadeRaf); fadeRaf = null }
+  if (fadeRaf !== null) {
+    cancelAnimationFrame(fadeRaf)
+    fadeRaf = null
+  }
   sceneManager?.dispose()
   sceneManager = null
 })
 
 // ————————————————————— 交互控件 → Three.js 同步 —————————————————————
 
-watch(() => store.bgTheme, (t) => applyBgTheme(t))
-watch(() => store.lightStrength, (s) => applyStrength(s))
-watch(() => store.lightAngle, (a) => applyAngle(a))
+watch(
+  () => store.bgTheme,
+  (t) => applyBgTheme(t),
+)
+watch(
+  () => store.lightStrength,
+  (s) => applyStrength(s),
+)
+watch(
+  () => store.lightAngle,
+  (a) => applyAngle(a),
+)
 
 function applyBgTheme(t: BgTheme) {
   if (t === 'starfield' && sceneManager) {
@@ -78,7 +91,7 @@ function applyStrength(s: number) {
     const pmremGen = new PMREMGenerator(sceneManager.renderer)
     const newEnv = pmremGen.fromScene(
       new RoomEnvironment(),
-      sceneManager.defaultEnvScale * s
+      sceneManager.defaultEnvScale * s,
     ).texture
     sceneManager.scene.environment = newEnv
     sceneManager.defaultEnvPMREM?.dispose()
@@ -114,7 +127,7 @@ async function loadExhibit(exhibitId: string) {
       exhibit.modelUrl,
       (pct) => store.setLoading(true, pct),
       undefined,
-      wantShadow
+      wantShadow,
     )
     if (currentObj) {
       sceneManager.scene.remove(currentObj)
@@ -124,8 +137,15 @@ async function loadExhibit(exhibitId: string) {
       const mesh = child as Mesh
       const mat = mesh.material as Material | Material[] | undefined
       if (!mat) return
-      if (Array.isArray(mat)) mat.forEach((m) => { m.transparent = true; m.opacity = 0 })
-      else { mat.transparent = true; mat.opacity = 0 }
+      if (Array.isArray(mat))
+        mat.forEach((m) => {
+          m.transparent = true
+          m.opacity = 0
+        })
+      else {
+        mat.transparent = true
+        mat.opacity = 0
+      }
     })
     sceneManager.scene.add(obj)
     currentObj = obj
@@ -137,7 +157,10 @@ async function loadExhibit(exhibitId: string) {
         const mesh = child as Mesh
         const mat = mesh.material as Material | Material[] | undefined
         if (!mat) return
-        if (Array.isArray(mat)) mat.forEach((m) => { m.opacity = t })
+        if (Array.isArray(mat))
+          mat.forEach((m) => {
+            m.opacity = t
+          })
         else mat.opacity = t
       })
       if (t < 1) fadeRaf = requestAnimationFrame(fadeIn)
@@ -151,9 +174,12 @@ async function loadExhibit(exhibitId: string) {
   }
 }
 
-watch(() => store.selectedId, (newId) => {
-  if (newId) loadExhibit(newId)
-})
+watch(
+  () => store.selectedId,
+  (newId) => {
+    if (newId) loadExhibit(newId)
+  },
+)
 </script>
 
 <template>
@@ -167,14 +193,34 @@ watch(() => store.selectedId, (newId) => {
       @click="store.sidebarCollapsed = !store.sidebarCollapsed"
     >
       <!-- 展开图标（汉堡菜单）-->
-      <svg v-if="store.sidebarCollapsed" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <line x1="3" y1="12" x2="21" y2="12"/>
-        <line x1="3" y1="6" x2="21" y2="6"/>
-        <line x1="3" y1="18" x2="21" y2="18"/>
+      <svg
+        v-if="store.sidebarCollapsed"
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <line x1="3" y1="12" x2="21" y2="12" />
+        <line x1="3" y1="6" x2="21" y2="6" />
+        <line x1="3" y1="18" x2="21" y2="18" />
       </svg>
       <!-- 收起图标（双箭头）-->
-      <svg v-else width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <polyline points="15 18 9 12 15 6"/>
+      <svg
+        v-else
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <polyline points="15 18 9 12 15 6" />
       </svg>
     </button>
 
@@ -183,8 +229,9 @@ watch(() => store.selectedId, (newId) => {
       v-if="store.selected"
       class="tech-header absolute top-4 md:top-6 left-1/2 -translate-x-1/2 z-30 pointer-events-none max-w-[92%] md:max-w-none"
     >
-      <span class="corner-tl" /><span class="corner-bl" />
-      <span class="corner-tr" /><span class="corner-br" />
+      <span class="corner-tl" /><span class="corner-bl" /> <span class="corner-tr" /><span
+        class="corner-br"
+      />
       <span class="tag shrink-0">EXHIBIT · {{ store.selected.id.toUpperCase() }}</span>
       <h2 class="title truncate">{{ store.selected.name }}</h2>
       <span class="status-line shrink-0">
@@ -194,13 +241,15 @@ watch(() => store.selectedId, (newId) => {
     </div>
 
     <!-- 底部控制面板 —— 内部内容约 710px，max 820px 留足余量，不会溢出 -->
-    <div class="control-bar absolute bottom-4 md:bottom-6 left-1/2 -translate-x-1/2 z-30 flex flex-wrap md:flex-nowrap items-center justify-center gap-3 md:gap-6 px-3 md:px-5 py-2 md:py-3 rounded-xl backdrop-blur-md w-[min(100%,820px)]">
+    <div
+      class="control-bar absolute bottom-4 md:bottom-6 left-1/2 -translate-x-1/2 z-30 flex flex-wrap md:flex-nowrap items-center justify-center gap-3 md:gap-6 px-3 md:px-5 py-2 md:py-3 rounded-xl backdrop-blur-md w-[min(100%,820px)]"
+    >
       <!-- 背景切换：5 个色点 -->
       <div class="ctrl-group">
         <span class="ctrl-label">BG</span>
         <div class="bg-dots">
           <button
-            v-for="t in (['white', 'black', 'gray', 'darkgray', 'starfield'] as BgTheme[])"
+            v-for="t in ['white', 'black', 'gray', 'darkgray', 'starfield'] as BgTheme[]"
             :key="t"
             class="bg-dot"
             :class="{ active: store.bgTheme === t }"
@@ -222,7 +271,7 @@ watch(() => store.selectedId, (newId) => {
           step="0.01"
           :value="store.lightStrength"
           class="ctrl-slider"
-          @input="(e) => store.lightStrength = parseFloat((e.target as HTMLInputElement).value)"
+          @input="(e) => (store.lightStrength = parseFloat((e.target as HTMLInputElement).value))"
         />
         <span class="ctrl-value">{{ store.lightStrength.toFixed(2) }}</span>
       </div>
@@ -237,7 +286,7 @@ watch(() => store.selectedId, (newId) => {
           step="1"
           :value="store.lightAngle"
           class="ctrl-slider"
-          @input="(e) => store.lightAngle = parseFloat((e.target as HTMLInputElement).value)"
+          @input="(e) => (store.lightAngle = parseFloat((e.target as HTMLInputElement).value))"
         />
         <span class="ctrl-value">{{ store.lightAngle }}°</span>
       </div>
@@ -279,8 +328,14 @@ export const bgColorMap: Record<BgTheme, string> = {
 .booth-stage {
   background: radial-gradient(ellipse at 50% 55%, #303642 0%, #262a33 50%, #1c1f27 100%);
 }
-.fade-enter-active, .fade-leave-active { transition: opacity 0.25s ease; }
-.fade-enter-from, .fade-leave-to { opacity: 0; }
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.25s ease;
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
 
 /* —— 侧边栏 Toggle 按钮 —— */
 .sidebar-toggle {
@@ -317,92 +372,160 @@ export const bgColorMap: Record<BgTheme, string> = {
     padding: 10px 28px;
   }
 }
-.corner-tl, .corner-tr, .corner-bl, .corner-br {
+.corner-tl,
+.corner-tr,
+.corner-bl,
+.corner-br {
   position: absolute;
-  width: 12px; height: 12px;
-  border-color: #38bdf8; border-style: solid;
+  width: 12px;
+  height: 12px;
+  border-color: #38bdf8;
+  border-style: solid;
 }
-.corner-tl { top: -1px; left: -1px; border-width: 1.5px 0 0 1.5px; }
-.corner-tr { top: -1px; right: -1px; border-width: 1.5px 1.5px 0 0; }
-.corner-bl { bottom: -1px; left: -1px; border-width: 0 0 1.5px 1.5px; }
-.corner-br { bottom: -1px; right: -1px; border-width: 0 1.5px 1.5px 0; }
+.corner-tl {
+  top: -1px;
+  left: -1px;
+  border-width: 1.5px 0 0 1.5px;
+}
+.corner-tr {
+  top: -1px;
+  right: -1px;
+  border-width: 1.5px 1.5px 0 0;
+}
+.corner-bl {
+  bottom: -1px;
+  left: -1px;
+  border-width: 0 0 1.5px 1.5px;
+}
+.corner-br {
+  bottom: -1px;
+  right: -1px;
+  border-width: 0 1.5px 1.5px 0;
+}
 .tag {
   font-family: 'SF Mono', 'Menlo', 'Consolas', monospace;
-  font-size: 9px; letter-spacing: 0.14em; color: #38bdf8;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: #38bdf8;
   padding: 2px 6px;
   background: rgba(14, 165, 233, 0.08);
   border: 1px solid rgba(14, 165, 233, 0.25);
   border-radius: 2px;
 }
 @media (min-width: 768px) {
-  .tag { font-size: 10px; letter-spacing: 0.18em; padding: 3px 8px; }
+  .tag {
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    padding: 3px 8px;
+  }
 }
 .title {
-  font-size: 15px; font-weight: 600; letter-spacing: 0.04em;
-  color: #e2e8f0; margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #e2e8f0;
+  margin: 0;
   text-shadow: 0 0 18px rgba(56, 189, 248, 0.25);
   min-width: 0;
 }
 @media (min-width: 768px) {
-  .title { font-size: 17px; letter-spacing: 0.08em; }
+  .title {
+    font-size: 17px;
+    letter-spacing: 0.08em;
+  }
 }
 .status-line {
-  display: inline-flex; align-items: center; gap: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-family: 'SF Mono', 'Menlo', 'Consolas', monospace;
-  font-size: 9px; letter-spacing: 0.14em; color: #22d3ee;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: #22d3ee;
   padding: 2px 6px;
   background: rgba(34, 211, 238, 0.06);
   border: 1px solid rgba(34, 211, 238, 0.2);
   border-radius: 2px;
 }
 @media (min-width: 768px) {
-  .status-line { font-size: 10px; letter-spacing: 0.2em; padding: 3px 8px; gap: 6px; }
+  .status-line {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    padding: 3px 8px;
+    gap: 6px;
+  }
 }
 .status-line .dot {
-  width: 6px; height: 6px; border-radius: 50%;
-  background: #22d3ee; box-shadow: 0 0 8px #22d3ee;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #22d3ee;
+  box-shadow: 0 0 8px #22d3ee;
   animation: pulse 1.8s ease-in-out infinite;
 }
 @keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.35; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
 }
 
 /* —— 底部控制面板 —— */
 .control-bar {
   background: rgba(14, 22, 34, 0.75);
   border: 1px solid rgba(14, 165, 233, 0.25);
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(56, 189, 248, 0.08);
+  box-shadow:
+    0 4px 24px rgba(0, 0, 0, 0.35),
+    inset 0 0 0 1px rgba(56, 189, 248, 0.08);
 }
 .ctrl-group {
-  display: inline-flex; align-items: center; gap: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 @media (min-width: 768px) {
-  .ctrl-group { gap: 10px; }
+  .ctrl-group {
+    gap: 10px;
+  }
 }
 .ctrl-label {
   font-family: 'SF Mono', 'Menlo', 'Consolas', monospace;
-  font-size: 10px; letter-spacing: 0.2em; color: #38bdf8;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: #38bdf8;
   min-width: 50px;
 }
 @media (min-width: 768px) {
-  .ctrl-label { min-width: 58px; }
+  .ctrl-label {
+    min-width: 58px;
+  }
 }
 .ctrl-value {
   font-family: 'SF Mono', 'Menlo', 'Consolas', monospace;
-  font-size: 11px; color: #a5f3fc;
-  min-width: 36px; text-align: right;
+  font-size: 11px;
+  color: #a5f3fc;
+  min-width: 36px;
+  text-align: right;
 }
 
 /* 背景切换圆点 */
 .bg-dots {
-  display: flex; gap: 6px;
+  display: flex;
+  gap: 6px;
 }
 .bg-dot {
-  width: 16px; height: 16px; border-radius: 50%;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
   border: 1.5px solid rgba(148, 163, 184, 0.35);
   cursor: pointer;
-  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  transition:
+    transform 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
   padding: 0;
 }
 .bg-dot:hover {
@@ -419,24 +542,31 @@ export const bgColorMap: Record<BgTheme, string> = {
 .ctrl-slider {
   -webkit-appearance: none;
   appearance: none;
-  width: 90px; height: 4px;
+  width: 90px;
+  height: 4px;
   background: linear-gradient(to right, #0ea5b7, #164e63);
   border-radius: 2px;
   outline: none;
   cursor: pointer;
 }
 @media (min-width: 768px) {
-  .ctrl-slider { width: 120px; }
+  .ctrl-slider {
+    width: 120px;
+  }
 }
 .ctrl-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 14px; height: 14px; border-radius: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
   background: #38bdf8;
   border: 2px solid #0ea5b7;
   cursor: grab;
   box-shadow: 0 0 8px rgba(56, 189, 248, 0.6);
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
 }
 .ctrl-slider::-webkit-slider-thumb:hover,
 .ctrl-slider:focus::-webkit-slider-thumb {
@@ -448,7 +578,9 @@ export const bgColorMap: Record<BgTheme, string> = {
   transform: scale(1.15);
 }
 .ctrl-slider::-moz-range-thumb {
-  width: 14px; height: 14px; border-radius: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
   background: #38bdf8;
   border: 2px solid #0ea5b7;
   cursor: grab;

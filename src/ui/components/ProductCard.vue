@@ -5,22 +5,12 @@ import type { Exhibit } from '@/data/exhibits'
 const props = defineProps<{ exhibit: Exhibit; active: boolean }>()
 const emit = defineEmits<{ select: [id: string] }>()
 
-const imgClass = computed(() => [
-  'exhibit-card',
-  props.active ? 'is-active' : '',
-])
+const imgClass = computed(() => ['exhibit-card', props.active ? 'is-active' : ''])
 </script>
 
 <template>
-  <div
-    :class="imgClass"
-    @click="emit('select', exhibit.id)"
-  >
-    <img
-      :src="exhibit.image"
-      :alt="exhibit.name"
-      loading="lazy"
-    />
+  <div :class="imgClass" @click="emit('select', exhibit.id)">
+    <img :src="exhibit.image" :alt="exhibit.name" loading="lazy" />
     <div class="exhibit-label">{{ exhibit.name }}</div>
   </div>
 </template>
@@ -55,7 +45,7 @@ const imgClass = computed(() => [
   font-size: 13px;
   font-weight: 500;
   color: #f1f5f9;
-  background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0) 100%);
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.7) 0%, rgba(0, 0, 0, 0) 100%);
   opacity: 0;
   transform: translateY(8px);
   transition:
@@ -81,7 +71,9 @@ const imgClass = computed(() => [
 /* 选中态 */
 .exhibit-card.is-active {
   border-color: #38bdf8;
-  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.3), 0 8px 28px rgba(14, 165, 233, 0.25);
+  box-shadow:
+    0 0 0 2px rgba(56, 189, 248, 0.3),
+    0 8px 28px rgba(14, 165, 233, 0.25);
 }
 .exhibit-card.is-active img {
   transform: scale(1.05);

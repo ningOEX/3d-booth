@@ -17,15 +17,15 @@
 
 ## 技术栈
 
-| 类别 | 技术 | 版本 |
-|------|------|------|
-| 框架 | Vue | ^3.5 |
-| 语言 | TypeScript | ~5.6 |
-| 构建 | Vite | ^6.0 |
-| 3D 渲染 | Three.js | ^0.170 |
-| 状态管理 | Pinia | ^2.2 |
-| 样式 | Tailwind CSS | ^4.0 (Vite Plugin) |
-| glb 工具 | @gltf-transform/* | ^4.5 |
+| 类别     | 技术              | 版本               |
+| -------- | ----------------- | ------------------ |
+| 框架     | Vue               | ^3.5               |
+| 语言     | TypeScript        | ~5.6               |
+| 构建     | Vite              | ^6.0               |
+| 3D 渲染  | Three.js          | ^0.170             |
+| 状态管理 | Pinia             | ^2.2               |
+| 样式     | Tailwind CSS      | ^4.0 (Vite Plugin) |
+| glb 工具 | @gltf-transform/* | ^4.5               |
 
 ## 快速开始
 
@@ -143,8 +143,8 @@ aspect-ratio: 1/1;
 
 ```ts
 // vite.config.ts
-server.port = 5017          // Dev Server 端口
-resolve.alias['@'] = './src'// 路径别名
+server.port = 5017 // Dev Server 端口
+resolve.alias['@'] = './src' // 路径别名
 plugins: [vue(), tailwindcss()] // Tailwind v4 via Vite Plugin
 ```
 
@@ -152,12 +152,12 @@ plugins: [vue(), tailwindcss()] // Tailwind v4 via Vite Plugin
 
 ```ts
 export interface Exhibit {
-  id: string                // 唯一标识
-  name: string              // 展示标题
-  image: string             // 卡片缩略图路径
-  modelUrl: string          // glb 模型路径
-  showBooth?: boolean       // 默认 true；false 时隐藏透明黑方板
-  castShadow?: boolean      // 默认 false；true 时主光 + 投影地面一起启用
+  id: string // 唯一标识
+  name: string // 展示标题
+  image: string // 卡片缩略图路径
+  modelUrl: string // glb 模型路径
+  showBooth?: boolean // 默认 true；false 时隐藏透明黑方板
+  castShadow?: boolean // 默认 false；true 时主光 + 投影地面一起启用
 }
 ```
 
@@ -165,23 +165,23 @@ export interface Exhibit {
 
 ### Pinia Store 状态
 
-| 字段 | 类型 | 默认值 | 说明 |
-|------|------|--------|------|
-| `sidebarCollapsed` | `boolean` | `false` | 侧边栏/抽屉是否收起 |
-| `bgTheme` | `BgTheme` | `'black'` | 背景主题 |
-| `lightStrength` | `number` | `1.0` | 主光/环境光倍率 0.2~2.0 |
-| `lightAngle` | `number` | `35` | 主光水平角度 0~360° |
-| `loading` / `loadProgress` | `boolean` / `number` | — | 展品加载态 |
+| 字段                       | 类型                 | 默认值    | 说明                    |
+| -------------------------- | -------------------- | --------- | ----------------------- |
+| `sidebarCollapsed`         | `boolean`            | `false`   | 侧边栏/抽屉是否收起     |
+| `bgTheme`                  | `BgTheme`            | `'black'` | 背景主题                |
+| `lightStrength`            | `number`             | `1.0`     | 主光/环境光倍率 0.2~2.0 |
+| `lightAngle`               | `number`             | `35`      | 主光水平角度 0~360°     |
+| `loading` / `loadProgress` | `boolean` / `number` | —         | 展品加载态              |
 
 ## 布局保险策略
 
-| 组件 | 问题 | 方案 |
-|------|------|------|
-| 控制条宽度 | `vw` 与 `left-1/2` 参照系不对齐，侧边栏展开时右侧溢出 | `w-[min(100%,820px)]` 相对 booth-stage |
-| 控制条溢出 | 桌面端 slider 140px 导致内部 772px > stage 宽度 | slider 缩至 120px，三组总宽 ~708px |
-| 标题溢出 | 长展品名 + 窄 booth-stage | `max-w-[92%] overflow-hidden` + `.truncate min-width:0` |
-| hover 粘住 | 移动端触摸点击后 hover 不消失 | `@media (hover:hover) and (pointer:fine)` 隔离 |
-| 冗余 DOM | 桌面端 body 里挂着不用的抽屉 | `v-if="isMobile"` + resize 监听精确控制 |
+| 组件       | 问题                                                  | 方案                                                    |
+| ---------- | ----------------------------------------------------- | ------------------------------------------------------- |
+| 控制条宽度 | `vw` 与 `left-1/2` 参照系不对齐，侧边栏展开时右侧溢出 | `w-[min(100%,820px)]` 相对 booth-stage                  |
+| 控制条溢出 | 桌面端 slider 140px 导致内部 772px > stage 宽度       | slider 缩至 120px，三组总宽 ~708px                      |
+| 标题溢出   | 长展品名 + 窄 booth-stage                             | `max-w-[92%] overflow-hidden` + `.truncate min-width:0` |
+| hover 粘住 | 移动端触摸点击后 hover 不消失                         | `@media (hover:hover) and (pointer:fine)` 隔离          |
+| 冗余 DOM   | 桌面端 body 里挂着不用的抽屉                          | `v-if="isMobile"` + resize 监听精确控制                 |
 
 ## 生产构建（优化后）
 
@@ -198,20 +198,21 @@ dist/
 ```
 
 **对比优化前**（单 chunk 686 kB / 188 kB gzip）：
+
 - 业务代码从 686 kB → 87 kB（-87%）
 - 3 chunk 可并行下载，Three.js 改版本时用户无需重下 vue/index
 
 ### 性能策略
 
-| 优化 | 位置 | 效果 |
-|------|------|------|
-| 死代码消除 | LoadingManager 删除 modelHelpers/程序化模型/RoundedBoxGeometry | 省 ~73 kB |
-| manualChunks | vite.config 拆 three / vue / index | 框架代码走浏览器缓存，独立 chunk |
-| resize 防抖 | SceneManager 100ms setTimeout | 拖动窗口不再每像素重排 |
-| visibility pause | 页面隐藏时整个帧循环（含 controls.update）停转 | GPU/CPU 无效消耗归零 |
-| 懒加载星空 | SceneManager.loadStarfield() 首访 starfield 触发 | 默认黑色主题零网络请求 |
-| 像素比上限 | performance.ts min(DPR, 2) | 高分屏 GPU 过载保护 |
-| 阴影按需开 | keyLight.castShadow 只有 castShadow 展品才 true | 默认 shader 成本归零 |
+| 优化             | 位置                                                           | 效果                             |
+| ---------------- | -------------------------------------------------------------- | -------------------------------- |
+| 死代码消除       | LoadingManager 删除 modelHelpers/程序化模型/RoundedBoxGeometry | 省 ~73 kB                        |
+| manualChunks     | vite.config 拆 three / vue / index                             | 框架代码走浏览器缓存，独立 chunk |
+| resize 防抖      | SceneManager 100ms setTimeout                                  | 拖动窗口不再每像素重排           |
+| visibility pause | 页面隐藏时整个帧循环（含 controls.update）停转                 | GPU/CPU 无效消耗归零             |
+| 懒加载星空       | SceneManager.loadStarfield() 首访 starfield 触发               | 默认黑色主题零网络请求           |
+| 像素比上限       | performance.ts min(DPR, 2)                                     | 高分屏 GPU 过载保护              |
+| 阴影按需开       | keyLight.castShadow 只有 castShadow 展品才 true                | 默认 shader 成本归零             |
 
 ## License
 

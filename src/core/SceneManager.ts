@@ -1,5 +1,33 @@
-import { Scene, PerspectiveCamera, WebGLRenderer, Mesh, DirectionalLight, Texture, Color, PlaneGeometry, ShadowMaterial, TextureLoader, SRGBColorSpace, PMREMGenerator, CanvasTexture, MeshBasicMaterial, GridHelper, BufferGeometry, ShaderMaterial, DoubleSide, LineSegments, Material } from 'three'
-import { createRenderer, createCamera, createOrbitControls, createVisibilityPause } from '@/utils/performance'
+import type {
+  PerspectiveCamera,
+  WebGLRenderer,
+  DirectionalLight,
+  Texture,
+  BufferGeometry,
+  Material,
+} from 'three'
+import {
+  Scene,
+  Mesh,
+  Color,
+  PlaneGeometry,
+  ShadowMaterial,
+  TextureLoader,
+  SRGBColorSpace,
+  PMREMGenerator,
+  CanvasTexture,
+  MeshBasicMaterial,
+  GridHelper,
+  ShaderMaterial,
+  DoubleSide,
+  LineSegments,
+} from 'three'
+import {
+  createRenderer,
+  createCamera,
+  createOrbitControls,
+  createVisibilityPause,
+} from '@/utils/performance'
 
 /**
  * 场景管理器 — 统一管理场景/相机/渲染器/渲染循环
@@ -48,9 +76,12 @@ export class SceneManager {
 
     // —— 2. 单层均匀网格 —— 中心亮向外渐淡，尺寸缩小 50%（20×20）
     const grid = createDistanceFadingGrid({
-      size: 10, segments: 10,
-      centerColor: 0x0ea5b7, edgeColor: 0x164e63,
-      maxAlpha: 0.22, minAlpha: 0.02,
+      size: 10,
+      segments: 10,
+      centerColor: 0x0ea5b7,
+      edgeColor: 0x164e63,
+      maxAlpha: 0.22,
+      minAlpha: 0.02,
       falloff: 1.8,
     })
     grid.position.y = -0.02
@@ -64,7 +95,7 @@ export class SceneManager {
     this.shadowGround.rotation.x = -Math.PI / 2
     this.shadowGround.position.y = -0.025
     this.shadowGround.receiveShadow = true
-    this.shadowGround.visible = false   // 默认关，castShadow 展品才开
+    this.shadowGround.visible = false // 默认关，castShadow 展品才开
     this.scene.add(this.shadowGround)
 
     this.camera = createCamera(canvas.clientWidth / canvas.clientHeight)
@@ -187,15 +218,14 @@ export class SceneManager {
 
   /** 背景主题 — 4 种纯色预设 + 星空 */
   private static readonly BG_PRESETS = {
-    white:    0xf5f5f5,
-    black:    0x0a0a0a,
-    gray:     0x52525b,
+    white: 0xf5f5f5,
+    black: 0x0a0a0a,
+    gray: 0x52525b,
     darkgray: 0x262a33,
   } as const
 
   /** 星空图 — 用 BASE_URL 适配开发（/）/ 生产（/3d/）子路径 */
-  private static readonly STARFIELD_URL =
-    `${import.meta.env.BASE_URL}env/a_beautiful__detailed_starfield.png`
+  private static readonly STARFIELD_URL = `${import.meta.env.BASE_URL}env/a_beautiful__detailed_starfield.png`
 
   setBackground(theme: keyof typeof SceneManager.BG_PRESETS | 'starfield'): void {
     if (theme === 'starfield') {
@@ -244,12 +274,12 @@ export class SceneManager {
             resolve,
             (evt) => {
               if (evt.total > 0) {
-                onProgress?.(evt.loaded / evt.total * 100)
+                onProgress?.((evt.loaded / evt.total) * 100)
               } else {
                 onProgress?.(Math.min(90, (evt.loaded as number) / 1024))
               }
             },
-            reject
+            reject,
           )
         })
         onProgress?.(95)
@@ -300,13 +330,13 @@ function createSoftSquareShadow(size: number): Mesh {
   ctx.clearRect(0, 0, TEX_SIZE, TEX_SIZE)
 
   const c = TEX_SIZE / 2
-  const half = TEX_SIZE * 0.34        // 方块半宽（略大）
-  const r = TEX_SIZE * 0.05          // 圆角
+  const half = TEX_SIZE * 0.34 // 方块半宽（略大）
+  const r = TEX_SIZE * 0.05 // 圆角
 
   // 外层：超大 shadowBlur 制造"外扩虚影"
   ctx.save()
   ctx.shadowColor = 'rgba(0,0,0,1)'
-  ctx.shadowBlur = TEX_SIZE * 0.30
+  ctx.shadowBlur = TEX_SIZE * 0.3
   ctx.shadowOffsetX = 0
   ctx.shadowOffsetY = TEX_SIZE * 0.04
   ctx.fillStyle = 'rgba(0,0,0,0.15)'
@@ -325,7 +355,7 @@ function createSoftSquareShadow(size: number): Mesh {
 
   // 中心 radial gradient 反向"洗掉" — 让投影只有外沿有黑影，中心几乎透明
   const wash = ctx.createRadialGradient(c, c, 0, c, c, half * 1.0)
-  wash.addColorStop(0, 'rgba(0,0,0,-0.25)')   // 中心反向减暗（Canvas 不支持负，近似用透明叠）
+  wash.addColorStop(0, 'rgba(0,0,0,-0.25)') // 中心反向减暗（Canvas 不支持负，近似用透明叠）
   wash.addColorStop(0.65, 'rgba(0,0,0,0)')
   wash.addColorStop(1.0, 'rgba(0,0,0,0)')
   ctx.globalCompositeOperation = 'destination-out'
@@ -352,7 +382,11 @@ function createSoftSquareShadow(size: number): Mesh {
 
 function roundRect(
   ctx: CanvasRenderingContext2D,
-  x: number, y: number, w: number, h: number, r: number
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
 ): void {
   ctx.beginPath()
   ctx.moveTo(x + r, y)
@@ -377,7 +411,7 @@ interface GridFadeOptions {
   edgeColor: number
   maxAlpha: number
   minAlpha: number
-  falloff: number   // 1=线性, 2=二次, >2=更柔和衰减
+  falloff: number // 1=线性, 2=二次, >2=更柔和衰减
 }
 
 function createDistanceFadingGrid(opts: GridFadeOptions): LineSegments {
@@ -387,12 +421,12 @@ function createDistanceFadingGrid(opts: GridFadeOptions): LineSegments {
 
   const material = new ShaderMaterial({
     uniforms: {
-      uMaxDist:   { value: opts.size / 2 },
+      uMaxDist: { value: opts.size / 2 },
       uCenterCol: { value: new Color(opts.centerColor) },
-      uEdgeCol:   { value: new Color(opts.edgeColor) },
-      uMaxAlpha:  { value: opts.maxAlpha },
-      uMinAlpha:  { value: opts.minAlpha },
-      uFalloff:   { value: opts.falloff },
+      uEdgeCol: { value: new Color(opts.edgeColor) },
+      uMaxAlpha: { value: opts.maxAlpha },
+      uMinAlpha: { value: opts.minAlpha },
+      uFalloff: { value: opts.falloff },
     },
     vertexShader: /* glsl */ `
       varying vec3 vLocalPos;
@@ -428,7 +462,6 @@ function createDistanceFadingGrid(opts: GridFadeOptions): LineSegments {
   ;(helper.material as Material).dispose()
 
   const line = new LineSegments(geometry, material)
-  line.frustumCulled = false   // 网格很大，不做视锥剔除避免闪烁
+  line.frustumCulled = false // 网格很大，不做视锥剔除避免闪烁
   return line
 }
-

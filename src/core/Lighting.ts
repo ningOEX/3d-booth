@@ -20,7 +20,7 @@ export function setupLighting(sm: SceneManager): void {
   const defaultEnv = pmremGenerator.fromScene(new RoomEnvironment(), 0.2).texture
   scene.environment = defaultEnv
   sm.defaultEnvPMREM = defaultEnv
-  sm.defaultEnvScale = 0.2  // 给 STRENGTH 控件算实际 scale 用
+  sm.defaultEnvScale = 0.2 // 给 STRENGTH 控件算实际 scale 用
 
   // —— 2. 主光（方向感来源 + 阴影投射）——
   const key = new DirectionalLight(0xffffff, 0.6)

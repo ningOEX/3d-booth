@@ -26,14 +26,14 @@ export const useExhibitStore = defineStore('exhibit', () => {
   /** STRENGTH 0.05~2.0，同时乘 PMREM scale(0.2) 和 key 强度(0.6) */
   const lightStrength = ref(0.5)
   /** 主光水平角度（度）0~360，0°=正面(+Z方向) */
-  const lightAngle = ref(35)  // 默认主光 position (3,5,4) 对应的水平角
+  const lightAngle = ref(35) // 默认主光 position (3,5,4) 对应的水平角
 
   const selected = computed<Exhibit | null>(
-    () => list.value.find((e) => e.id === selectedId.value) ?? null
+    () => list.value.find((e) => e.id === selectedId.value) ?? null,
   )
 
   function select(id: string) {
-    if (selectedId.value === id) return   // 防重复加载（mounted 初始化时避免 watch 重复触发）
+    if (selectedId.value === id) return // 防重复加载（mounted 初始化时避免 watch 重复触发）
     selectedId.value = id
   }
 
@@ -52,9 +52,16 @@ export const useExhibitStore = defineStore('exhibit', () => {
   }
 
   return {
-    list, selectedId, selected, loading, loadProgress,
+    list,
+    selectedId,
+    selected,
+    loading,
+    loadProgress,
     sidebarCollapsed,
-    bgTheme, lightStrength, lightAngle,
-    select, setLoading,
+    bgTheme,
+    lightStrength,
+    lightAngle,
+    select,
+    setLoading,
   }
 })

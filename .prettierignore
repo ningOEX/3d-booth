@@ -1,0 +1,8 @@
+dist
+node_modules
+.trae
+.trae-html-share-packages
+.screenshots
+package-lock.json
+public/models
+public/images

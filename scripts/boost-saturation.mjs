@@ -47,7 +47,8 @@ if (textures.size === 0) {
 
 console.log(`🔍 发现 ${textures.size} 张 baseColor 纹理，开始处理...`)
 
-let ok = 0, skip = 0
+let ok = 0,
+  skip = 0
 
 for (const [tex, owner] of textures) {
   const mimeType = tex.getMimeType()
@@ -59,9 +60,7 @@ for (const [tex, owner] of textures) {
 
   // sharp 处理饱和度
   try {
-    const outBuffer = await sharp(inBuffer)
-      .modulate({ saturation: satMultiplier })
-      .toBuffer()
+    const outBuffer = await sharp(inBuffer).modulate({ saturation: satMultiplier }).toBuffer()
 
     tex.setImage(outBuffer)
     const outKB = (outBuffer.length / 1024).toFixed(1)
